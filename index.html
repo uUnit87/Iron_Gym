@@ -268,7 +268,7 @@ h1,h2,h3{font-family:var(--fd);margin:0;font-weight:700;letter-spacing:.01em;tex
 
 <script>
 "use strict";
-const VER='1.18';
+const VER='1.19';
 const KEY='ironwatch.v1';
 
 /* ===================== справочники ===================== */
@@ -525,7 +525,14 @@ function dfull(ts){const d=new Date(ts);const t=d.toLocaleTimeString('ru-RU',{ho
 
 /* ===================== расчёты ===================== */
 const e1=(w,r)=>w>0&&r>0?(r===1?w:w*(1+r/30)):0;
-function setVol(ex,s){const k=exById(ex.id).k;if(k==='time')return 0;return num(s.w)*num(s.r)}
+/* множитель объёма: записывается вес ОДНОЙ гантели и повторы на ОДНУ сторону */
+const VOLX={pullover:1,ohtri:1,goblet:1,sumosq:1,russian:1,hipthrust_db:1,legcurl_db:1,side_lunge:1,kbswing:1,kbgoblet:1,kb_dl:1,calf:1,
+ row_db:2,kickback:2,curl_conc:2,lateral_lean:2,sl_rdl:2,calf_1:2,sidebend:2,kbpress:2,kbrow:2,meadows:2,preacher_db:2,cable_kick:2,
+ cablerow_1:2,pulldown_1:2,mpress_1:2,mrow_1:2,legpress_1:2,cablekick:2,gluemach:2,
+ bulgarian:4,split_squat:4,stepup:4};
+const VOLWHY={1:'',2:'две гантели или обе стороны',4:'две гантели на каждую ногу'};
+function volX(id){if(S.settings.dbx===false)return 1;const ex=exById(id);if(ex.k!=='w')return 1;if(VOLX[id])return VOLX[id];return ex.eq==='db'||ex.eq==='kb'?2:1}
+function setVol(ex,s){const k=exById(ex.id).k;if(k==='time')return 0;return num(s.w)*num(s.r)*volX(ex.id)}
 const counted=(w,s)=>s.done||w!==S.active;
 function wVol(w){let v=0;w.ex.forEach(e=>e.sets.forEach(s=>{if(counted(w,s))v+=setVol(e,s)}));return v}
 function wSets(w){let n=0;w.ex.forEach(e=>e.sets.forEach(s=>{if(counted(w,s))n++}));return n}
@@ -1124,7 +1131,7 @@ function exCard(e,i){
     const nx=j<0?'все подходы сделаны':`дальше ${R.w[j]?nf(R.w[j],1)+' × ':''}${R.r[j]||''}${ex.k==='time'?' с':''}`;
     return `<div class="card excard col ${done===tot?'fin':''}" id="ex-${i}"><button type="button" class="exc" data-a="exOpen" data-i="${i}" aria-expanded="false">${thumb(e.id)}
       <span class="t"><b>${esc(ex.n)}</b><small>${done}/${tot} подх. · ${nx}</small><span class="pbar"><i style="width:${tot?done/tot*100:0}%"></i></span></span><span class="chev" aria-hidden="true">${done===tot?'✓':'▾'}</span></button></div>`}
-  const unit=ex.k==='time'?'сек':'повт',wl=ex.k==='bw'?'+кг':'кг';
+  const unit=ex.k==='time'?'сек':'повт',vx=volX(e.id),wl=ex.k==='bw'?'+кг':vx>1?'кг ×'+vx:'кг';
   const lastLine=l?`Прошлый раз ${dstr(l.w.start)}: ${l.sets.map(s=>setStr(ex,s)).join(', ')}`:'Первый раз';
   const R=rx(e.id,e.sets.length),first=S.active.ex.findIndex(x=>cls(exById(x.id))==='main')===i;
   return `<div class="card excard" id="ex-${i}">
@@ -1184,6 +1191,7 @@ function vMe(){
    <div class="two"><label>Свой вес, кг<input id="st-bw" inputmode="decimal" data-in="set" data-k="bw" value="${S.settings.bw}"></label>
    <label>Отдых по умолчанию, с<input id="st-rest" inputmode="numeric" data-in="set" data-k="rest" value="${S.settings.rest}"></label></div>
    <div class="two"><label>Дедвейт судна, т<input id="st-dwt" inputmode="numeric" data-in="set" data-k="dwt" value="${S.settings.dwt}"></label>
+   <label>Гантели в объёме<select id="st-dbx" data-in="setb" data-k="dbx"><option value="1" ${S.settings.dbx!==false?'selected':''}>Вес × 2 (обе руки)</option><option value="0" ${S.settings.dbx===false?'selected':''}>Как записано</option></select></label>
    <label>Сигнал таймера<select id="st-snd" data-in="set" data-k="sound"><option value="1" ${S.settings.sound?'selected':''}>Включён</option><option value="0" ${S.settings.sound?'':'selected'}>Выключен</option></select></label></div>
   </div></div>
   <div class="sec"><h2>Тема</h2><div class="themes">${[['dark','Тёмная','Оранжевый и чёрный'],['light','Светлая палуба','Белый и морской синий'],['auto','Как в системе','Днём светлая, ночью тёмная']].map(([k,n,d])=>`<button type="button" class="th ${S.settings.theme===k?'on':''}" data-a="theme" data-k="${k}" aria-pressed="${S.settings.theme===k}"><span class="tp tp-${k}"><i></i><i></i><i></i></span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>
@@ -1243,6 +1251,7 @@ function ovEx(id){
   <div class="sec" style="margin-top:12px"><div class="row">${ex.m.map(m=>`<span class="tag p">${MUS[m]}</span>`).join('')}${ex.s.map(m=>`<span class="tag">${MUS[m]}</span>`).join('')}<span class="tag">${EQ[ex.eq]||''}</span></div>
    <div class="bodyw">${bodySVG(exPaint(ex))}</div>
    ${GRIPTXT[ex.id]?`<div class="grip"><b>Хват</b><span>${esc(GRIPTXT[ex.id])}</span></div>`:''}
+   ${volX(ex.id)>1?`<div class="grip"><b>Объём</b><span>Записывай вес одной ${ex.eq==='kb'?'гири':ex.eq==='db'?'гантели':'стороны'}. В общий объём идёт вес × ${volX(ex.id)}: ${VOLWHY[volX(ex.id)]}</span></div>`:''}
    ${ex.cues.length&&ex.cues[0]?`<ul class="cues">${ex.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}</div>
   <div class="sec"><h2>Мои результаты</h2>${!b.e1&&estimate(id)?`<div class="grip"><b>Старт</b><span>≈ ${nf(estimate(id),1)} кг на ${RANGES[cls(ex)][0]}–${RANGES[cls(ex)][1]} повторов – расчёт по жиму лёжа ${benchRef()} кг</span></div>`:''}
    <div class="kv"><div><small>Лучший вес</small><b class="num">${b.w?nf(b.w,1)+' кг':'–'}</b></div><div><small>Расч. 1ПМ</small><b class="num">${b.e1?nf(b.e1,1)+' кг':'–'}</b></div><div><small>Макс. повторов</small><b class="num">${b.reps||'–'}</b></div></div>
@@ -1556,6 +1565,7 @@ document.addEventListener('input',ev=>{
   if(k==='wname'){S.active.name=t.value;save();return}
   if(k==='tplname'){UI.draft.name=t.value;return}
   if(k==='sw'||k==='sr'){const s=S.active.ex[t.dataset.i].sets[t.dataset.j];s[k==='sw'?'w':'r']=t.value.replace(',','.');save();liveHead();return}
+  if(k==='setb'){S.settings[t.dataset.k]=t.value==='1';save();render();return}
   if(k==='set'){const key=t.dataset.k;S.settings[key]=key==='sound'?t.value==='1':num(t.value);save();return}
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='imp'&&ev.target.files[0]){const r=new FileReader();r.onload=()=>doImport(r.result);r.readAsText(ev.target.files[0]);ev.target.value=''}

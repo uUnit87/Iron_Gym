@@ -199,6 +199,14 @@ h1,h2,h3{font-family:var(--fd);margin:0;font-weight:700;letter-spacing:.01em;tex
 .gex .t span{font-family:var(--fm);font-size:12px;color:var(--mut)}
 .gex .tools{display:flex;gap:2px}
 .why{font-size:12px;color:var(--mut)}
+.tpe{align-items:start}
+.tpe .tcol{flex-direction:column}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.stp{display:inline-flex;align-items:center;gap:2px;background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.stp button{width:30px;height:30px;border:none;background:none;color:var(--fg);font-size:18px;border-radius:6px;cursor:pointer}
+.stp button:hover{background:var(--s1)}
+.stp b{min-width:26px;text-align:center;font-family:var(--fm);font-variant-numeric:tabular-nums;font-size:14px}
+.stp small{font-size:11.5px;color:var(--mut);padding:0 6px 0 2px}
 .excard.col{padding:8px 10px;gap:0}
 .exc{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;width:100%;background:none;border:none;padding:0;text-align:left;cursor:pointer;color:inherit}
 .exc .t{min-width:0;display:grid;gap:3px}
@@ -260,7 +268,7 @@ h1,h2,h3{font-family:var(--fd);margin:0;font-weight:700;letter-spacing:.01em;tex
 
 <script>
 "use strict";
-const VER='1.17';
+const VER='1.18';
 const KEY='ironwatch.v1';
 
 /* ===================== справочники ===================== */
@@ -987,7 +995,7 @@ function vHome(){
   </div>
   <div class="sec">${S.active?`<button class="btn pri big" data-a="tab" data-t="go">▶ Продолжить: ${esc(S.active.name)} · <span class="mono" id="hel">${clock(Date.now()-S.active.start)}</span></button>`
      :`<button class="btn pri big" data-a="gen">⚡ Сгенерировать тренировку</button><button class="btn big" data-a="startEmpty">▶ Пустая тренировка</button>`}</div>
-  <div class="sec"><h2>Программы <small>${S.templates.length}</small></h2>${S.templates.map(tplCard).join('')||'<div class="empty">Программ нет. Сохрани любую тренировку как программу в истории.</div>'}</div>
+  <div class="sec"><h2>Программы <small>${S.templates.length}</small></h2><button class="btn" data-a="newTpl">+ Создать программу вручную</button>${S.templates.map(tplCard).join('')||'<div class="empty">Программ нет. Сохрани любую тренировку как программу в истории.</div>'}</div>
   <div class="sec"><h2>Последние тренировки</h2>${recent.map(wCard).join('')||'<div class="empty">Здесь появятся твои тренировки: время, объём, рекорды и упражнения.</div>'}</div>
   <div class="ver">Iron Watch v${VER} · Ivan Akimov</div>`;
 }
@@ -1049,7 +1057,7 @@ function tplCard(t){
   const mus=[...new Set(t.ex.flatMap(e=>exById(e.id).m))].slice(0,4);
   const sets=t.ex.reduce((a,e)=>a+e.sets,0);
   return `<div class="card tpl"><div class="row"><h3 style="flex:1;min-width:0">${esc(t.name)}</h3>
-    <button class="ib" data-a="renTpl" data-id="${t.id}" aria-label="Переименовать программу" title="Переименовать">✎</button><button class="ib" data-a="delTpl" data-id="${t.id}" aria-label="Удалить программу">✕</button></div>
+    <button class="ib" data-a="editTpl" data-id="${t.id}" aria-label="Изменить программу" title="Изменить">✎</button><button class="ib" data-a="delTpl" data-id="${t.id}" aria-label="Удалить программу">✕</button></div>
    <div class="row">${mus.map(m=>`<span class="tag p">${MUS[m]}</span>`).join('')}<span class="tag">${t.ex.length} упр. · ${sets} подх.</span></div>
    <div class="thumbs">${t.ex.slice(0,4).map(e=>thumb(e.id,`<i>${e.sets}×${e.reps}</i>`)).join('')}</div>
    <button class="btn" data-a="startTpl" data-id="${t.id}">▶ Начать</button></div>`;
@@ -1271,8 +1279,9 @@ function ovSum(id){
   <div class="sec"><button class="btn pri big" data-a="closeSum">Готово</button><button class="btn big" data-a="openW2" data-id="${w.id}">Подробности</button></div>`;
 }
 function ovPick(){
-  const list=myEx().filter(ex=>(!UI.fm||ex.m.includes(UI.fm))&&(!UI.q||ex.n.toLowerCase().includes(UI.q.toLowerCase())));
-  return `<div class="ovtop"><button class="back" data-a="back" aria-label="Закрыть">←</button><h2>Добавить упражнения</h2></div>
+  const list=(UI.allGear?allEx():myEx()).filter(ex=>(!UI.fm||ex.m.includes(UI.fm))&&(!UI.q||ex.n.toLowerCase().includes(UI.q.toLowerCase())));
+  return `<div class="ovtop"><button class="back" data-a="back" aria-label="Закрыть">←</button><h2>${UI.pickFor==='tpl'?'Упражнения в программу':'Добавить упражнения'}</h2></div>
+  <div class="chips" style="margin-bottom:8px"><button class="chip ${UI.allGear?'':'on'}" data-a="allGear" data-v="0">Мой зал</button><button class="chip ${UI.allGear?'on':''}" data-a="allGear" data-v="1">Вся база</button></div>
   <input class="search" id="pq" type="search" placeholder="Поиск…" value="${esc(UI.q)}" data-in="q" autocomplete="off">
   <div class="chips" style="margin-top:10px">${['',...Object.keys(MUS)].map(m=>`<button class="chip ${UI.fm===m?'on':''}" data-a="fm" data-m="${m}">${m?MUS[m]:'Все'}</button>`).join('')}</div>
   <div class="exlist" style="margin-top:10px">${list.map(ex=>exRow(ex,UI.sel.includes(ex.id))).join('')}</div>
@@ -1409,7 +1418,7 @@ function alternatives(id,exclude){
     .sort((a,b)=>b.sim-a.sim).map(o=>o.ex);
 }
 function ovSwap(top){
-  const list=top.ctx==='gen'?G.list:S.active.ex,cur=list[top.i];if(!cur)return '';
+  const list=top.ctx==='gen'?G.list:top.ctx==='tpl'?UI.draft.ex:S.active.ex,cur=list[top.i];if(!cur)return '';
   const ex=exById(cur.id),alts=alternatives(cur.id,list.map(e=>e.id));
   const why=a=>{const r=[];if(a.eq!==ex.eq)r.push(EQ[a.eq]);if(G.off[a.eq])r.push('выключено в генераторе');const sh=a.s.filter(m=>ex.s.includes(m));if(sh.length)r.push('+ '+sh.map(m=>MUS[m].toLowerCase()).join(', '));return r.join(' · ')};
   return `<div class="ovtop"><button class="back" data-a="back" aria-label="Назад">←</button><h2>Заменить</h2></div>
@@ -1418,13 +1427,32 @@ function ovSwap(top){
   <div class="exlist">${alts.map(a=>{const l=lastFor(a.id);return `<button type="button" class="exi" data-a="doSwap" data-id="${esc(a.id)}">${thumb(a.id)}<span class="t"><b>${esc(a.n)}</b><span class="why">${esc(why(a))}</span></span><span class="last">${l?setStr(a,l.sets[0])+'<br>'+dstr(l.w.start):''}</span></button>`}).join('')||'<div class="empty">Других упражнений на эту мышцу нет. Добавь своё в разделе «Упражнения».</div>'}</div></div>`;
 }
 
+/* ===================== конструктор программы ===================== */
+function ovTpl(){
+  const d=UI.draft,sets=d.ex.reduce((a,e)=>a+e.sets,0),mus={};
+  d.ex.forEach(e=>{const ex=exById(e.id);ex.m.forEach(m=>mus[m]=(mus[m]||0)+e.sets);ex.s.forEach(m=>mus[m]=(mus[m]||0)+e.sets*.5)});
+  return `<div class="ovtop"><button class="back" data-a="back" aria-label="Назад">←</button><h2>${d.id?'Изменить программу':'Новая программа'}</h2></div>
+  <div class="card form"><label>Название программы<input id="tpl-name" data-in="tplname" maxlength="60" value="${esc(d.name)}" placeholder="Например: Грудь и трицепс" autocomplete="off"></label></div>
+  <div class="sec"><h2>Упражнения <small>${d.ex.length?`${d.ex.length} упр. · ${sets} подх. · ≈ ${genEstimate(d.ex)} мин`:''}</small></h2>
+   ${d.ex.length?d.ex.map((e,i)=>{const ex=exById(e.id),ti=ex.k==='time';return `<div class="gex tpe">${thumb(e.id)}<div class="t"><b>${esc(ex.n)}</b>
+     <div class="row" style="gap:4px">${ex.m.map(m=>`<span class="tag p">${MUS[m]}</span>`).join('')}</div>
+     <div class="steps"><span class="stp"><button type="button" data-a="tplStep" data-i="${i}" data-k="sets" data-d="-1" aria-label="Меньше подходов">−</button><b>${e.sets}</b><button type="button" data-a="tplStep" data-i="${i}" data-k="sets" data-d="1" aria-label="Больше подходов">+</button><small>подх.</small></span>
+      <span class="stp"><button type="button" data-a="tplStep" data-i="${i}" data-k="reps" data-d="-1" aria-label="Меньше">−</button><b>${e.reps}</b><button type="button" data-a="tplStep" data-i="${i}" data-k="reps" data-d="1" aria-label="Больше">+</button><small>${ti?'сек':'повт.'}</small></span></div></div>
+     <div class="tools tcol"><button class="ib" data-a="tplMv" data-i="${i}" data-d="-1" aria-label="Выше">↑</button><button class="ib" data-a="tplMv" data-i="${i}" data-d="1" aria-label="Ниже">↓</button><button class="ib" data-a="swap" data-ctx="tpl" data-i="${i}" aria-label="Заменить на аналог">⇄</button><button class="ib" data-a="tplRm" data-i="${i}" aria-label="Убрать">✕</button></div></div>`}).join('')
+   :'<div class="empty">Добавь упражнения из библиотеки: можно выбрать сразу несколько.</div>'}
+   <button class="btn big" data-a="tplPick">+ Добавить упражнения</button></div>
+  ${Object.keys(mus).length?`<div class="sec"><div class="lbl">Подходы на мышцы за эту тренировку</div><div class="chips" style="flex-wrap:wrap">${Object.keys(mus).sort((a,b)=>mus[b]-mus[a]).map(m=>`<span class="chip">${MUS[m]} <b class="mono">${nf(mus[m],1)}</b></span>`).join('')}</div></div>`:''}
+  <div class="sec"><button class="btn pri big" data-a="tplSave">Сохранить программу</button>
+   ${d.id?`<button class="btn big" data-a="startTpl" data-id="${d.id}">▶ Начать по этой программе</button><button class="btn danger" data-a="delTpl" data-id="${d.id}">Удалить программу</button>`:''}</div>`;
+}
+
 /* ===================== рендер ===================== */
 function render(){
   $('#nav').innerHTML=navHTML();
   const top=UI.stack[UI.stack.length-1];
   const ov=$('#ov');
   if(top){
-    const html=top.t==='ex'?ovEx(top.id):top.t==='w'?ovW(top.id):top.t==='sum'?ovSum(top.id):top.t==='pick'?ovPick():top.t==='newEx'?ovNewEx():top.t==='gen'?ovGen():top.t==='swap'?ovSwap(top):top.t==='streak'?ovStreak():'';
+    const html=top.t==='ex'?ovEx(top.id):top.t==='w'?ovW(top.id):top.t==='sum'?ovSum(top.id):top.t==='pick'?ovPick():top.t==='newEx'?ovNewEx():top.t==='gen'?ovGen():top.t==='swap'?ovSwap(top):top.t==='tpl'?ovTpl():top.t==='streak'?ovStreak():'';
     const keep=ov.firstElementChild&&ov.firstElementChild.dataset.k===top.t+(top.id||'')?ov.firstElementChild.scrollTop:0;
     ov.innerHTML=`<div class="ov" data-k="${top.t+(top.id||'')}"><div class="app">${html}</div></div>`;ov.firstElementChild.scrollTop=keep;
     document.body.style.overflow='hidden';
@@ -1465,7 +1493,7 @@ const ACT={
   startEmpty:()=>newWorkout(null,[]),
   startTpl:d=>{const go=()=>{const t=S.templates.find(x=>x.id===d.id);newWorkout(t.name,t.ex)};
     if(S.active)ask('Уже идёт тренировка. Отменить её и начать новую?','Начать новую',go);else go()},
-  delTpl:d=>ask('Удалить программу?','Удалить',()=>{S.templates=S.templates.filter(t=>t.id!==d.id);save();render()}),
+  delTpl:d=>ask('Удалить программу?','Удалить',()=>{S.templates=S.templates.filter(t=>t.id!==d.id);save();if(UI.draft&&UI.draft.id===d.id){UI.stack=[];UI.draft=null}render()}),
   openW:d=>push({t:'w',id:d.id}),
   openW2:d=>{UI.stack=[];push({t:'w',id:d.id})},
   openEx:d=>push({t:'ex',id:d.id}),
@@ -1474,7 +1502,9 @@ const ACT={
   fe:d=>{UI.fe=UI.fe===d.e?'':d.e;render()},
   pick:()=>{UI.pick=true;UI.sel=[];UI.q='';UI.fm='';push({t:'pick'})},
   pickToggle:d=>{const i=UI.sel.indexOf(d.id);i<0?UI.sel.push(d.id):UI.sel.splice(i,1);render()},
-  pickDone:()=>{addExercises(UI.sel);UI.sel=[];UI.pick=null;UI.q='';UI.fm='';UI.stack=[];UI.tab='go';render();setTimeout(()=>{const c=document.querySelectorAll('.excard');c.length&&c[c.length-1].scrollIntoView({block:'start'})},30)},
+  pickDone:()=>{if(UI.pickFor==='tpl'){UI.sel.forEach(id=>{const ex=exById(id),c=cls(ex);UI.draft.ex.push({id,sets:SETS[c],reps:RANGES[c][0]})});
+      UI.sel=[];UI.pick=null;UI.pickFor=null;UI.q='';UI.fm='';back();return}
+    addExercises(UI.sel);UI.sel=[];UI.pick=null;UI.q='';UI.fm='';UI.stack=[];UI.tab='go';render();setTimeout(()=>{const c=document.querySelectorAll('.excard');c.length&&c[c.length-1].scrollIntoView({block:'start'})},30)},
   addOne:d=>{addExercises([d.id]);UI.stack=[];UI.tab='go';render();toast('Добавлено в тренировку')},
   ck:d=>{const e=S.active.ex[d.i],s=e.sets[d.j],ex=exById(e.id);
     if(!s.done){const wi=$(`#w-${d.i}-${d.j}`),ri=$(`#r-${d.i}-${d.j}`);
@@ -1524,6 +1554,7 @@ document.addEventListener('input',ev=>{
   const t=ev.target,k=t.dataset.in;if(!k)return;
   if(k==='q'){UI.q=t.value;rerenderKeepFocus();return}
   if(k==='wname'){S.active.name=t.value;save();return}
+  if(k==='tplname'){UI.draft.name=t.value;return}
   if(k==='sw'||k==='sr'){const s=S.active.ex[t.dataset.i].sets[t.dataset.j];s[k==='sw'?'w':'r']=t.value.replace(',','.');save();liveHead();return}
   if(k==='set'){const key=t.dataset.k;S.settings[key]=key==='sound'?t.value==='1':num(t.value);save();return}
 });
@@ -1565,6 +1596,7 @@ ACT.renTpl=d=>{const t=S.templates.find(x=>x.id===d.id);askName('Новое на
 ACT.swap=d=>push({t:'swap',ctx:d.ctx,i:+d.i});
 ACT.doSwap=d=>{const top=UI.stack[UI.stack.length-1];
   if(top.ctx==='gen'){const e=G.list[top.i];e.id=d.id;back();return}
+  if(top.ctx==='tpl'){const e=UI.draft.ex[top.i];e.id=d.id;back();return}
   const e=S.active.ex[top.i],done=e.sets.some(s=>s.done);
   const go=()=>{e.id=d.id;e.sets=e.sets.map(()=>({w:'',r:'',done:false}));save();back();toast('Упражнение заменено')};
   if(done)ask('В этом упражнении уже есть выполненные подходы. Заменить и сбросить их?','Заменить',go);else go()};
@@ -1583,6 +1615,19 @@ ACT.theme=d=>{S.settings.theme=d.k;save();applyTheme();render()};
 ACT.exOpen=d=>{const i=+d.i;UI.openEx=openIdx()===i?-2:i;render();if(UI.openEx===i)setTimeout(()=>scrollToEx(i),30)};
 function scrollToEx(i){const el=document.getElementById('ex-'+i),h=document.querySelector('.whead');if(!el)return;
   const y=el.getBoundingClientRect().top+window.scrollY-(h?h.offsetHeight:0)-8;window.scrollTo({top:y,behavior:REDUCE?'auto':'smooth'})}
+ACT.newTpl=()=>{UI.draft={id:null,name:'',ex:[]};push({t:'tpl'});setTimeout(()=>{const i=$('#tpl-name');i&&i.focus()},60)};
+ACT.editTpl=d=>{const t=S.templates.find(x=>x.id===d.id);if(!t)return;UI.draft={id:t.id,name:t.name,ex:t.ex.map(e=>({...e,reps:num(e.reps)||RANGES[cls(exById(e.id))][0]}))};push({t:'tpl'})};
+ACT.tplPick=()=>{UI.pick=true;UI.pickFor='tpl';UI.sel=[];UI.q='';UI.fm='';push({t:'pick'})};
+ACT.tplStep=d=>{const e=UI.draft.ex[+d.i],ti=exById(e.id).k==='time';
+  if(d.k==='sets')e.sets=Math.max(1,Math.min(10,e.sets+ +d.d));else e.reps=Math.max(1,Math.min(ti?300:50,num(e.reps)+ +d.d*(ti?5:1)));render()};
+ACT.tplMv=d=>{const a=UI.draft.ex,i=+d.i,j=i+ +d.d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()};
+ACT.tplRm=d=>{UI.draft.ex.splice(+d.i,1);render()};
+ACT.tplSave=()=>{const d=UI.draft,name=(d.name||'').trim();
+  if(!name){toast('Дай программе название');const i=$('#tpl-name');i&&i.focus();return}
+  if(!d.ex.length){toast('Добавь хотя бы одно упражнение');return}
+  const ex=d.ex.map(e=>({id:e.id,sets:e.sets,reps:e.reps}));
+  if(d.id){const t=S.templates.find(x=>x.id===d.id);if(t){t.name=name;t.ex=ex}}else S.templates.push({id:uid(),name,ex});
+  save();UI.stack=[];UI.tab='home';render();toast('Программа «'+name+'» сохранена')};
 ACT.tm=d=>{T.end+= +d.s*1000;T.total=Math.max(T.total+ +d.s,1);tickTimer()};
 ACT.tstop=()=>stopTimer();
 

@@ -1,4 +1,4 @@
-Iron Watch v1.20 – дневник тренировок для Android, работает без интернета
+Iron Watch v1.22 – дневник тренировок для Android, работает без интернета
 
 УСТАНОВКА ЧЕРЕЗ GITHUB PAGES (бесплатно, интернет нужен один раз)
 1. github.com → войти/зарегистрироваться. Включи 2FA: Settings → Password and authentication.

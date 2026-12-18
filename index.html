@@ -315,7 +315,7 @@ input.note{width:100%;font-size:13.5px;padding:8px 10px;background:var(--bg)}
 
 <script>
 "use strict";
-const VER='1.23';
+const VER='1.24';
 const KEY='ironwatch.v1';
 
 /* ===================== справочники ===================== */
@@ -1307,6 +1307,7 @@ function vMe(){
    <div class="row" style="flex-wrap:nowrap"><div class="logo" aria-hidden="true">${LOGO}</div>
     <div style="min-width:0;flex:1"><b style="font-family:var(--fd);font-size:22px">Iron Watch</b><div class="muted mono" style="font-size:12px">версия ${VER}</div></div>
     <button class="btn sm" data-a="checkUpd">Проверить обновление</button></div>
+   <div class="kvl"><span class="muted">Работа без интернета</span><b id="offst">проверяю…</b></div>
    <div class="kvl"><span class="muted">Разработчик</span><b>Ivan Akimov</b></div>
    <a class="link" href="https://t.me/bridgewatch_academy" target="_blank" rel="noopener"><span><b>Telegram-канал BridgeWatch Academy</b><small>t.me/bridgewatch_academy</small></span><span aria-hidden="true">↗</span></a>
    <a class="link" href="https://oowsimulator.com" target="_blank" rel="noopener"><span><b>OOW Simulator – тренажёр вахтенного помощника</b><small>oowsimulator.com</small></span><span aria-hidden="true">↗</span></a>
@@ -1637,6 +1638,7 @@ function render(){
   $('#main').innerHTML=v;
   renderConfirm();
   mountFigs();
+  if(window.offCheck)setTimeout(window.offCheck,50);
 }
 function rerenderKeepFocus(){const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;render();if(id){const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}}
 function push(o){UI.stack.push(o);if(window.top===window)try{history.pushState({ov:UI.stack.length},'')}catch(e){};render()}
@@ -1870,9 +1872,19 @@ try{MQ.addEventListener('change',()=>{if(S.settings.theme==='auto'){applyTheme()
 applyTheme();render();
 </script>
 <script>
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png'];
+/* вторая копия приложения в памяти телефона, которую не трогает обновление */
+function saveShell(){if(!('caches' in window)||!navigator.onLine)return Promise.resolve();
+  return caches.open('ironwatch-shell').then(c=>Promise.all(SHELL.map(f=>fetch(f,{cache:'no-store'}).then(r=>{if(r.ok)return c.put(f,r)}).catch(()=>{}))))}
+window.offCheck=function(){const el=document.getElementById('offst');if(!el)return;
+  if(!('serviceWorker' in navigator)||!('caches' in window)){el.textContent='не поддерживается';el.style.color='var(--bad)';return}
+  Promise.all([caches.match('index.html'),navigator.serviceWorker.getRegistration()]).then(([r,reg])=>{
+    const ok=!!r&&!!(reg&&reg.active);el.textContent=ok?'✓ готово':'✕ не готово – открой с интернетом';el.style.color=ok?'var(--ok)':'var(--bad)'}).catch(()=>{el.textContent='не удалось проверить'})};
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const had=!!navigator.serviceWorker.controller;let done=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
+  window.addEventListener('load',()=>{saveShell().then(()=>window.offCheck&&offCheck())});
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }
 </script></body></html>

@@ -1,4 +1,4 @@
-const CACHE='ironwatch-v1.24',SHELL_CACHE='ironwatch-shell';
+const CACHE='ironwatch-v1.25',SHELL_CACHE='ironwatch-shell';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png'];
 // каждый файл кэшируется отдельно: если какой-то не загрузился, остальные всё равно сохраняются
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>caches.match('index.html')).then(r=>{if(!r)throw new Error('index.html не загрузился')}));self.skipWaiting()});

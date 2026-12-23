@@ -1,8 +1,8 @@
-const CACHE='ironwatch-v1.25',SHELL_CACHE='ironwatch-shell';
+const CACHE='ironwatch-v2.1',SHELL_CACHE='ironwatch-shell',D3_CACHE='ironwatch-3d';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable.png','apple-touch-icon.png'];
 // каждый файл кэшируется отдельно: если какой-то не загрузился, остальные всё равно сохраняются
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))).then(()=>caches.match('index.html')).then(r=>{if(!r)throw new Error('index.html не загрузился')}));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==SHELL_CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==SHELL_CACHE&&x!==D3_CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const timeout=ms=>new Promise((_,rej)=>setTimeout(()=>rej('timeout'),ms));
 // любая сохранённая копия главной страницы, даже если адрес открыт с другим регистром букв
 async function anyPage(req){
@@ -12,6 +12,7 @@ async function anyPage(req){
 }
 self.addEventListener('fetch',e=>{
   const req=e.request;if(req.method!=='GET'||new URL(req.url).origin!==location.origin)return;
+  if(new URL(req.url).pathname.includes('/3d/'))return; // 3D-анимациями управляет само приложение
   const page=req.mode==='navigate'||req.url.endsWith('.html')||req.url.endsWith('/');
   if(page){
     // свежая страница из сети, если интернет есть; без связи – из памяти телефона
